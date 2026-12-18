@@ -663,6 +663,33 @@
 
   .empty-state { text-align: center; padding: 60px 20px; color: var(--ink-faint); }
 
+  /* ask a question */
+  .btn-ask { border: 1px solid var(--brand); background: var(--brand); color: var(--brand-ink); border-radius: 8px; padding: 7px 13px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .btn-ask:hover { filter: brightness(1.08); }
+  .ask-box { display: flex; gap: 8px; margin: 0 0 14px; max-width: 820px; }
+  .ask-box.ask-home { margin: 18px 0 8px; }
+  .ask-box .ask-input { flex: 1 1 auto; min-width: 0; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); border-radius: 10px; padding: 12px 14px; font: inherit; font-size: 15px; }
+  .ask-box .ask-input:focus { outline: 2px solid var(--brand); outline-offset: 1px; border-color: var(--brand); }
+  .ask-box .btn { padding: 0 20px; font-size: 14px; }
+  .ask-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; max-width: 820px; }
+  .ask-chip { border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-dim); border-radius: 999px; padding: 6px 12px; font-size: 12.5px; cursor: pointer; font-family: inherit; }
+  .ask-chip:hover { border-color: var(--brand); color: var(--brand); }
+  .ask-answer { border: 1px solid var(--brand-soft-line); background: var(--brand-soft); border-radius: var(--radius); padding: 16px 18px; margin: 0 0 20px; max-width: 820px; }
+  .ask-answer.weak { border-color: var(--line-strong); background: var(--warn-soft); }
+  .ask-label { font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; color: var(--brand); margin-bottom: 8px; }
+  .ask-answer.weak .ask-label { color: var(--warn); }
+  .ask-part + .ask-part { border-top: 1px dashed var(--brand-soft-line); margin-top: 12px; padding-top: 12px; }
+  .ask-src { font-size: 12px; color: var(--ink-dim); }
+  .ask-title { font-weight: 600; margin: 2px 0 8px; }
+  .ask-body p { margin: 0 0 6px; white-space: pre-wrap; font-family: var(--font-hi); }
+  .ask-body .ask-more-note { color: var(--ink-faint); font-style: italic; }
+  .ask-open { margin-top: 6px; }
+  .ask-hit { cursor: pointer; max-width: 820px; }
+  .ask-hint { margin: -8px 0 16px; font-size: 13px; color: var(--ink-dim); }
+  .ask-hint a { color: var(--brand); font-weight: 600; cursor: pointer; }
+  .ask-foot { color: var(--ink-faint); font-size: 12.5px; margin: 18px 0 0; max-width: 820px; }
+  @media (max-width: 700px) { .btn-ask { padding: 6px 10px; font-size: 12.5px; } .ask-box .btn { padding: 0 14px; } }
+
   @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; animation: none !important; }
   }
@@ -682,6 +709,7 @@
       </button>
     </div>
     <div class="topbar-right">
+      <button class="btn-ask" id="askBtn" title="Ask a question - the answer is picked from this SOP">💬 Ask a question</button>
       <span class="who-chip" id="whoChip" hidden></span>
       <button class="btn-edit" id="editToggle" hidden></button>
       <button class="btn-edit" id="ghLogin" hidden></button>
@@ -702,7 +730,7 @@
   "use strict";
   var BASE = JSON.parse(document.getElementById('portalData').textContent);
   var DATA = JSON.parse(JSON.stringify(BASE));
-  var BASE_BUILT_AT = 1797415480852;
+  var BASE_BUILT_AT = 1797586851424;
   var ARTIFACT_URL = 'https://claude.ai/artifact/HrZsxqqWfERFo8nTyTLGgt';
   var EDIT_ON = false;
   var EDIT_API_URL = 'https://script.google.com/macros/s/AKfycbwYkV8sHTTQRitWvM-MGMN2AVymVEvCEUxrBSfE-aM83ZHfrx3VAIwZ5ZSLBKSvOQPlLQ/exec';
@@ -1730,6 +1758,7 @@
     var html = '';
     html += '<div class="nav-section-label">Overview</div>';
     html += navItem('home', '', 'Home', '');
+    html += navItem('ask', '', 'Ask a question', '');
 
     if (GH.active) {
       html += '<div class="nav-divider"></div>';
@@ -1833,6 +1862,7 @@
   }
   function renderView() {
     if (state.view === 'home') return renderHome();
+    if (state.view === 'ask') return renderAsk(state.key);
     if (state.view === 'policy') return renderPolicy(state.key);
     if (state.view === 'tagging') return renderTagging(state.key);
     if (state.view === 'script') return renderScript(state.key);
@@ -2058,6 +2088,7 @@
     html += '<div class="eyebrow">CX Operations · Tagging &amp; Call Scripts</div>';
     html += '<h1>Wiom CX Console</h1>';
     html += '<p>One reference for how to tag a ticket and what to say on the call — the ticket-tagging matrix (eligibility, TAT, FCR, ownership) and the verbatim Hindi call scripts for every category, kept in sync.</p>';
+    html += askBoxHtml('', 'ask-home');
     html += '<div class="stat-row">';
     html += '<div class="stat"><div class="num">' + DATA.categories.length + '</div><div class="lbl">Tagging categories</div></div>';
     html += '<div class="stat"><div class="num">' + totalRows + '</div><div class="lbl">Sub-categories tagged</div></div>';
@@ -2400,7 +2431,7 @@
   }
 
   function renderSearchResults(term, results) {
-    var html = '<div class="page-head"><div class="eyebrow">Search</div><h1>' + results.length + ' result' + (results.length === 1 ? '' : 's') + ' for "' + esc(term) + '"</h1></div>';
+    var html = '<div class="page-head"><div class="eyebrow">Search</div><h1>' + results.length + ' result' + (results.length === 1 ? '' : 's') + ' for "' + esc(term) + '"</h1></div>' + askHint(term);
     if (!results.length) {
       html += '<div class="empty-state">No matches. Try a shorter term, or search in Hindi / English.</div>';
       mainInner.innerHTML = html;
@@ -2416,6 +2447,295 @@
       el.addEventListener('click', function () { results[i].go(); });
     });
   }
+
+  /* ---------------- ask a question: answers come only from the SOP data above ---------------- */
+  var ASK_EXAMPLES = ['Which plans do we have?', 'What is the compensation?', 'Is shifting free for the customer?', 'Customer wants AutoPay ON', 'Which number for WhatsApp evidence?', 'When can a closed ticket be reopened?'];
+  var ASK_STOP = {};
+  ('a an the is are was were be been am do does did to of in on at for from by with and or if it its this that these those i we you your our my me us they them he she his her as but so than then there here ' +
+   'what which who whom whose when where why how can could should would will shall may might must not no yes any some all each per via also just only into out up down over under about after before again very too ' +
+   'kya hai hain ho hoga hogi hota hoti hote ka ke ki ko me mein se par pe aur ya toh bhi nahi nahin kab kaise kaun kitna kitne kitni kuch koi ye yeh wo woh jo is us un mera meri mere hum hamara aap aapka ' +
+   'kar karo karna karen kare karein sakta sakte sakti chahiye tha thi raha rahi rahe wala wali wale agar jab tab liye lie tell give show want wants need needs please sir madam customer customers agent call calls ' +
+   'get got ask asks asked says say said take takes taken available have has had having done doing give gives given go goes going let know like use used using make makes made').split(/\s+/).forEach(function (w) { if (w) ASK_STOP[w] = 1; });
+  var ASK_SYN = [
+    ['compensation', 'compensate', 'muavza', 'muaavza', 'coupon', 'extension', 'extend', 'validity', 'downtime'],
+    ['plan', 'recharge', 'pricing', 'price', 'rate', 'cost', 'pack', 'tariff', 'kimat', 'daam'],
+    ['refund', 'wapas', 'reimburse', 'reimbursement'],
+    ['autopay', 'mandate', 'autodebit'],
+    ['shift', 'shifting', 'relocate', 'relocation', 'move', 'moving'],
+    ['csp', 'partner', 'technician', 'lco'],
+    ['tat', 'timeline', 'duration', 'deadline', 'ghante', 'hour'],
+    ['ticket', 'complaint', 'shikayat', 'kapture'],
+    ['disconnect', 'disconnection', 'dropping', 'intermittent'],
+    ['slow', 'speed', 'mbps', 'buffering'],
+    ['wifi', 'password', 'ssid'],
+    ['optical', 'rx', 'dbm', 'los'],
+    ['cancel', 'cancellation'],
+    ['install', 'installation', 'booking', 'slot', 'setup'],
+    ['payment', 'pay', 'upi', 'bhugtan', 'paisa', 'paise', 'money'],
+    ['escalation', 'escalate', 'escalated'],
+    ['netbox', 'router', 'modem'],
+    ['reopen', 'reopened'],
+    ['whatsapp', 'screenshot', 'evidence', 'proof', 'receipt']
+  ];
+  var ASK_SYN_MAP = null;
+  var askLast = { results: [] };
+
+  function askNorm(s) {
+    return String(s == null ? '' : s).toLowerCase().replace(/\u20b9/g, ' rupee ').replace(/wi[\s-]?fi/g, 'wifi').replace(/auto[\s-]?pay/g, 'autopay').replace(/net[\s-]?box/g, 'netbox');
+  }
+  function askStem(w) {
+    if (!/^[a-z]+$/.test(w) || w.length < 4) return w;
+    if (/ies$/.test(w) && w.length > 4) w = w.replace(/ies$/, 'y');
+    else if (/(ss|us|is)$/.test(w)) { /* keep: status, class */ }
+    else if (/(ches|shes|xes|zes|sses)$/.test(w)) w = w.replace(/es$/, '');
+    else if (/s$/.test(w)) w = w.slice(0, -1);
+    if (w.length > 5 && /ing$/.test(w)) w = w.slice(0, -3);
+    else if (w.length > 4 && /ed$/.test(w)) w = w.slice(0, -2);
+    if (w.length > 4 && /e$/.test(w)) w = w.slice(0, -1);
+    return w;
+  }
+  function askTokens(s) {
+    var m = askNorm(s).match(/[\p{L}\p{M}\p{N}]+/gu) || [], out = [];
+    for (var i = 0; i < m.length; i++) {
+      var w = m[i];
+      if (ASK_STOP[w] || (w.length < 2 && !/\d/.test(w))) continue;
+      out.push(askStem(w));
+    }
+    return out;
+  }
+  function askSynonyms(stem) {
+    if (!ASK_SYN_MAP) {
+      ASK_SYN_MAP = {};
+      ASK_SYN.forEach(function (g) {
+        var stems = g.map(askStem);
+        stems.forEach(function (s) { (ASK_SYN_MAP[s] = ASK_SYN_MAP[s] || []).push(stems); });
+      });
+    }
+    var out = [];
+    (ASK_SYN_MAP[stem] || []).forEach(function (stems) { stems.forEach(function (s) { if (s !== stem && out.indexOf(s) === -1) out.push(s); }); });
+    return out;
+  }
+
+  function askChunks() {
+    var out = [];
+    function add(kind, page, title, lines, w, go, boost) {
+      lines = lines.map(function (l) { return String(l == null ? '' : l).trim(); }).filter(function (l) { return l && l !== '\u2014'; });
+      if (!lines.length) return;
+      out.push({ kind: kind, page: page, title: title, lines: lines, w: w, go: go, boost: boost || '' });
+    }
+    function split(t) { return String(t || '').split(/\n/); }
+
+    (DATA.policies || []).forEach(function (p) {
+      p.sections.forEach(function (s, si) {
+        var go = function () { navigate('policy', p.name); setTimeout(function () { var el = mainInner.querySelector('.policy-rule[data-si="' + si + '"]'); if (el) el.scrollIntoView({ block: 'start' }); }, 30); };
+        var all = [];
+        s.items.forEach(function (it) { all.push(it.text); (it.examples || []).forEach(function (e) { all.push('   - ' + e); }); });
+        if (all.join(' ').length <= 900) {
+          add('Policy \u00b7 ' + p.name, 'policy|' + p.name, s.heading, all, 1.4, go, p.name);
+        } else {
+          s.items.forEach(function (it) { add('Policy \u00b7 ' + p.name, 'policy|' + p.name, s.heading, [it.text].concat((it.examples || []).map(function (e) { return '   - ' + e; })), 1.4, go, p.name); });
+        }
+      });
+    });
+
+    DATA.categories.forEach(function (cat) {
+      cat.rows.forEach(function (row, ri) {
+        var kind = 'Tagging \u00b7 ' + cat.name, page = 'tag|' + cat.name + '|' + ri, sub = row.subCategory;
+        var go = function () { navigate('tagging', cat.name); setTimeout(function () { var el = document.getElementById('row-' + slug(cat.name) + '-' + ri); if (el) { el.open = true; el.scrollIntoView({ block: 'center' }); } }, 30); };
+        function A(label, lines) { add(kind, page, sub + ' \u2014 ' + label, lines, 1, go); }
+        var meta = [];
+        if (row.callType) meta.push('Call type: ' + row.callType);
+        if (row.tat) meta.push('TAT: ' + String(row.tat).replace(/\s*\n\s*/g, ' / '));
+        if (row.fcr) meta.push('FCR: ' + row.fcr);
+        if (row.queue) meta.push('Queue: ' + row.queue);
+        if (row.ownership) meta.push('Ownership: ' + row.ownership);
+        A('Overview', [row.definition, meta.join(' \u00b7 ')]);
+        var tag = [];
+        if (row.tagEligible) tag.push('Tag when:'), Array.prototype.push.apply(tag, split(row.tagEligible));
+        if (row.tagNonEligible) tag.push('Do not tag when:'), Array.prototype.push.apply(tag, split(row.tagNonEligible));
+        A('When to tag', tag);
+        if (row.callObjective) A('Call handling objective', split(row.callObjective));
+        String(row.troubleshoot || '').split(/\n\s*\n/).forEach(function (par) { A('Troubleshooting steps', split(par)); });
+        var steps = String(row.resolutionPath || '').split(' \u2192 ');
+        for (var i = 0; i < steps.length; i += 2) A('Resolution flow', steps.slice(i, i + 2));
+        var q = [];
+        (row.queriesEn || []).forEach(function (x) { q.push(x); });
+        (row.queriesHi || []).forEach(function (x) { q.push(x); });
+        A('Customer queries', q);
+        A('Information to check', row.infoRetrieved || []);
+        A('Questions to ask', row.questions || []);
+        if (row.pitchScript) A('Pitch script', split(row.pitchScript));
+        if (row.l2Scripts) A('L2 script', split(row.l2Scripts));
+        if (row.ameyoDisposition) A('Ameyo disposition', split(row.ameyoDisposition));
+        if (row.kaptureTicket) A('Kapture ticket', split(row.kaptureTicket));
+      });
+    });
+
+    DATA.scriptTabs.forEach(function (tab) {
+      tab.items.forEach(function (item, i) {
+        if (item.type !== 'step') return;
+        var go = function () { navigate('script', tab.name); setTimeout(function () { var el = mainInner.querySelector('[data-hindi-idx="' + i + '"]'); if (el) el.scrollIntoView({ block: 'center' }); }, 30); };
+        var lines = split(item.hindi);
+        if (item.backend && item.backend !== '\u2014') { var b = split(item.backend); b[0] = 'Agent action: ' + b[0]; lines = lines.concat(b); }
+        add('Script \u00b7 ' + tab.name, 'script|' + tab.name + '|' + i, item.step + (item.subCategory ? ' (' + item.subCategory + ')' : ''), lines, 0.9, go, tab.name);
+      });
+    });
+
+    if (DATA.wiomNetSop) {
+      DATA.wiomNetSop.pages.forEach(function (page) {
+        var go = function () { navigate('wiomnet', page.key); };
+        var kind = 'Wiom Net \u00b7 ' + page.title;
+        function W(title, lines) { add(kind, 'net|' + page.key + '|' + title, title, lines, 1, go, page.title); }
+        if (page.steps) page.steps.forEach(function (s) { W(s.title, [s.body]); });
+        if (page.quickRef) page.quickRef.forEach(function (q) { W(q.situation, [q.doThis, q.sayThis]); });
+        if (page.matrix) page.matrix.forEach(function (m) { W(m.situation, [(m.chain || []).join(' \u2192 '), m.notActive, m.active]); });
+        if (page.rows) page.rows.forEach(function (r) { W(r.situation, [r.ask, r.tag, r.trigger, r.notes]); });
+        if (page.cards) page.cards.forEach(function (c) { W(c.situation, [c.hindi]); });
+        if (page.tags) W('CRM Tags', [page.tags.join(', ')]);
+      });
+    }
+    return out;
+  }
+
+  function askSearch(q) {
+    var chunks = askChunks(), N = chunks.length;
+    var qraw = askTokens(q), seen = {}, orig = [];
+    qraw.forEach(function (t) { if (!seen[t]) { seen[t] = 1; orig.push(t); } });
+    var res = { terms: orig, results: [], confident: false, marks: {} };
+    if (!orig.length || !N) return res;
+    // index
+    var df = {}, totalLen = 0;
+    chunks.forEach(function (c) {
+      var t = askTokens(c.title + ' ' + c.boost), body = askTokens(c.lines.join(' '));
+      c.tf = {}; c.len = 0; c.bt = askTokens(c.boost);
+      [t, t, t, body].forEach(function (arr) { arr.forEach(function (w) { c.tf[w] = (c.tf[w] || 0) + 1; c.len++; }); });
+      c.text = askNorm(c.title + ' ' + c.boost + ' ' + c.lines.join(' '));
+      for (var w in c.tf) df[w] = (df[w] || 0) + 1;
+      totalLen += c.len;
+    });
+    var avg = totalLen / N, k1 = 1.2, b = 0.75;
+    var qs = orig.map(function (t) { return { t: t, w: 1, o: true }; });
+    orig.forEach(function (t) {
+      askSynonyms(t).forEach(function (s) { if (!seen[s] && !qs.some(function (x) { return x.t === s; })) qs.push({ t: s, w: 0.45, o: false }); });
+    });
+    qs.forEach(function (x) { res.marks[x.t] = 1; });
+    var words = askNorm(q).match(/[\p{L}\p{M}\p{N}]+/gu) || [];
+    var content = words.filter(function (w) { return !ASK_STOP[w]; });
+    var wantsTat = /\b(tat|timeline|kitne\s+din|how\s+long|kab\s+tak|duration)\b/.test(askNorm(q));
+    var wantsAmount = /\b(amount|price|cost|charge|charges|fee|rupee|rupees|rs|kitna|kitne|kitni|rate|paisa|paise)\b/.test(askNorm(q));
+    chunks.forEach(function (c) {
+      var score = 0, hit = 0;
+      qs.forEach(function (x) {
+        var tf = c.tf[x.t];
+        if (!tf) return;
+        var idf = Math.log(1 + (N - df[x.t] + 0.5) / (df[x.t] + 0.5));
+        score += x.w * idf * (tf * (k1 + 1)) / (tf + k1 * (1 - b + b * c.len / avg));
+        if (x.o) hit++;
+      });
+      if (!score) return;
+      c.cov = hit / orig.length;
+      score *= c.w * (0.6 + 0.8 * c.cov);
+      var bh = 0;
+      orig.forEach(function (t) { if (c.bt.indexOf(t) !== -1) bh++; });
+      if (bh) score *= 1 + 0.6 * bh;
+      if (wantsTat && /\u2014 Overview$/.test(c.title)) score *= 1.8;
+      for (var i = 0; i + 1 < content.length; i++) { if (c.text.indexOf(content[i] + ' ' + content[i + 1]) !== -1) score *= 1.15; }
+      if (wantsAmount && /\u20b9|\brs\.?\s*\d|rupee|\d{2,}/.test(c.text)) score *= 1.2;
+      c.score = score;
+      res.results.push(c);
+    });
+    res.results.sort(function (a, b2) { return b2.score - a.score; });
+    var top = res.results[0];
+    res.confident = !!top && (top.cov >= 0.5 || (orig.length === 1 && top.cov === 1));
+    return res;
+  }
+
+  function askMark(text, set) {
+    return String(text).replace(/[\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+/gu, function (m) {
+      return (/[\p{L}\p{N}]/u.test(m) && set[askStem(askNorm(m).trim())]) ? '<mark>' + esc(m) + '</mark>' : esc(m);
+    });
+  }
+  function askBodyHtml(c, marks) {
+    var shown = [], len = 0;
+    for (var i = 0; i < c.lines.length && shown.length < 14 && len < 1500; i++) { shown.push(c.lines[i]); len += c.lines[i].length; }
+    var html = shown.map(function (l) { return '<p>' + askMark(l, marks) + '</p>'; }).join('');
+    if (shown.length < c.lines.length) html += '<p class="ask-more-note">\u2026 open in the SOP to read the rest</p>';
+    return html;
+  }
+  function askAnswerHtml(q) {
+    var r = askSearch(q);
+    askLast = r;
+    if (!r.terms.length) return '<div class="ask-answer weak"><div class="ask-label">Ask with a few more words</div><p>Example: "Which plans do we have?" or "compensation kab milta hai?"</p></div>';
+    if (!r.results.length) return '<div class="ask-answer weak"><div class="ask-label">Not found in the SOP</div><p>The SOP has nothing on this. Please check with your Team Lead.</p></div>';
+    var best = r.results[0], group = [best];
+    for (var i = 1; i < r.results.length && group.length < 3; i++) {
+      var c = r.results[i];
+      if (c.page === best.page && c.score >= best.score * 0.55) group.push(c);
+    }
+    var html = '<div class="ask-answer' + (r.confident ? '' : ' weak') + '"><div class="ask-label">' +
+      (r.confident ? 'Answer from the SOP' : 'Closest match in the SOP \u2014 it may not fully answer your question') + '</div>';
+    group.forEach(function (c) {
+      var idx = r.results.indexOf(c);
+      html += '<div class="ask-part"><div class="ask-src">' + esc(c.kind) + '</div><div class="ask-title">' + esc(c.title) + '</div><div class="ask-body">' + askBodyHtml(c, r.marks) + '</div>' +
+        '<button class="btn ask-open" data-i="' + idx + '">Open in the SOP \u2192</button></div>';
+    });
+    html += '</div>';
+    var more = [], used = {};
+    group.forEach(function (c) { used[c.page + '|' + c.title] = 1; });
+    for (var j = 0; j < r.results.length && more.length < 6; j++) {
+      var m = r.results[j], key = m.page + '|' + m.title;
+      if (used[key]) continue;
+      used[key] = 1; more.push(m);
+    }
+    if (more.length) {
+      html += '<div class="eyebrow" style="margin:6px 0 8px;">Also in the SOP</div>';
+      more.forEach(function (m) {
+        var idx = r.results.indexOf(m);
+        html += '<div class="result-item ask-hit" data-i="' + idx + '"><div class="ri-path">' + esc(m.kind) + '</div><div class="ri-title">' + esc(m.title) + '</div>' +
+          '<div class="ri-snippet">' + askMark(m.lines.join(' \u00b7 ').slice(0, 230), r.marks) + (m.lines.join(' ').length > 230 ? '\u2026' : '') + '</div></div>';
+      });
+    }
+    html += '<p class="ask-foot">Answers are picked from this SOP only, nothing else. If the answer is not here, check with your Team Lead.</p>';
+    return html;
+  }
+  function askBoxHtml(q, cls) {
+    return '<div class="ask-box ' + (cls || '') + '"><input class="ask-input" type="text" maxlength="200" autocomplete="off" value="' + esc(q || '') + '" placeholder="Ask anything, e.g. Which plans do we have? / compensation kab milta hai?" />' +
+      '<button class="btn primary ask-go">Ask</button></div>';
+  }
+  function renderAsk(q) {
+    var html = '<div class="page-head"><div class="eyebrow">Ask a question</div><h1>Ask the SOP</h1>' +
+      '<p class="desc">Type a question in English, Hindi or Hinglish. The answer is picked from this SOP, so the SOP stays the single source of truth.</p></div>';
+    html += askBoxHtml(q, '');
+    html += '<div class="ask-chips">' + ASK_EXAMPLES.map(function (x) { return '<button class="ask-chip" data-ask="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>';
+    if (q) html += askAnswerHtml(q);
+    mainInner.innerHTML = html;
+    var inp = mainInner.querySelector('.ask-input');
+    if (inp && !q) inp.focus();
+  }
+  function askGo(q) {
+    q = String(q || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    if (!q) return;
+    var h = '#ask/' + encodeURIComponent(q);
+    if (location.hash === h) { state = parseHash(); render(); setActiveNav(); }
+    else location.hash = h;
+    document.getElementById('globalSearch').value = '';
+    document.getElementById('searchClear').classList.remove('show');
+  }
+  function askHint(term) {
+    return '<div class="ask-hint">Looking for an answer, not a keyword? <a href="javascript:void(0)" data-ask="' + esc(term) + '">Ask this as a question \u2192</a></div>';
+  }
+  mainInner.addEventListener('click', function (e) {
+    var t = e.target.closest('.ask-go, .ask-chip, [data-ask], .ask-open, .ask-hit');
+    if (!t) return;
+    if (t.classList.contains('ask-go')) { askGo(t.parentNode.querySelector('.ask-input').value); return; }
+    if (t.hasAttribute('data-ask')) { askGo(t.getAttribute('data-ask')); return; }
+    var hit = askLast.results[Number(t.getAttribute('data-i'))];
+    if (hit) hit.go();
+  });
+  mainInner.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('ask-input')) { e.preventDefault(); askGo(e.target.value); }
+  });
+  document.getElementById('askBtn').addEventListener('click', function () { navigate('ask', ''); });
 
   /* ---------------- init ---------------- */
   state = parseHash();
